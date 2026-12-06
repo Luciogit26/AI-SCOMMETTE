@@ -1,9 +1,8 @@
-"""Modulo 3 (Giornaliero): Chiusura automatica risultati D-1 (via Gemini Grounding o manuale), archivio e metriche."""
+"""Modulo 3 (Giornaliero): Chiusura automatica risultati D-1 (via ESPN ufficiale), archivio e metriche."""
 
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import re
 from datetime import date, datetime, timezone
@@ -11,6 +10,7 @@ from typing import Any
 
 import httpx
 
+from fetch_matches import ESPN_LEAGUES
 from models import (
     MATCHES_FILE,
     HistoryEntry,
@@ -21,39 +21,50 @@ from models import (
     save_dataset,
 )
 
+LEAGUE_CODE_BY_NAME = {name.lower(): code for code, name in ESPN_LEAGUES}
 
-def _fetch_scores_gemini_grounding(
-    matches_to_settle: list[dict[str, str]], api_key: str, model: str
-) -> dict[str, str]:
-    """Recupera i risultati finali ufficiali (90 minuti regolamentari) tramite Gemini + Google Search Grounding."""
-    prompt = (
-        "Cerca i risultati finali ufficiali (al 90' regolamentare) di queste partite di calcio già concluse. "
-        "Rispondi SOLO con un oggetto JSON valido (senza markdown) nel formato "
-        '{"id_partita": "H-A"} (es. {"tom_01": "2-1"}). '
-        'Usa "VOID" se una partita è stata rinviata/annullata, oppure "PENDING" se non è ancora finita.\n'
-        f"Partite: {json.dumps(matches_to_settle, ensure_ascii=False)}"
-    )
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-    body = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "tools": [{"google_search": {}}],
-        "generationConfig": {"temperature": 0.1},
-    }
-    with httpx.Client(timeout=40.0) as client:
-        resp = client.post(url, params={"key": api_key}, json=body)
-        resp.raise_for_status()
-        data = resp.json()
 
-    text = ""
-    for cand in data.get("candidates", []):
-        for part in (cand.get("content") or {}).get("parts", []):
-            if "text" in part:
-                text += part["text"]
+def _norm_team(name: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", name.lower())
 
-    m = re.search(r"\{.*\}", text, flags=re.DOTALL)
-    if not m:
-        raise ValueError("Gemini Grounding non ha restituito un oggetto JSON valido per i risultati.")
-    return json.loads(m.group(0))
+
+def _fetch_espn_scores_for_dates(dates_iso: set[str], league_codes: set[str]) -> dict[str, str]:
+    """Recupera punteggi finali ufficiali da ESPN indicizzati sia per espn_id sia per coppia squadre normalizzata."""
+    scores: dict[str, str] = {}
+    with httpx.Client(timeout=12.0) as client:
+        for day_iso in dates_iso:
+            yyyymmdd = day_iso.replace("-", "")
+            for code in league_codes:
+                url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{code}/scoreboard?dates={yyyymmdd}"
+                try:
+                    resp = client.get(url)
+                    if resp.status_code != 200:
+                        continue
+                    events = resp.json().get("events") or []
+                except Exception:
+                    continue
+
+                for ev in events:
+                    status_name = ((ev.get("status") or {}).get("type") or {}).get("name", "")
+                    if status_name in {"STATUS_POSTPONED", "STATUS_CANCELED"}:
+                        final_score = "VOID"
+                    elif status_name in {"STATUS_FULL_TIME", "STATUS_FINAL", "STATUS_FINAL_AET", "STATUS_FINAL_PEN"}:
+                        comp = (ev.get("competitions") or [{}])[0]
+                        competitors = comp.get("competitors") or []
+                        if len(competitors) < 2:
+                            continue
+                        home_c = next((c for c in competitors if c.get("homeAway") == "home"), competitors[0])
+                        away_c = next((c for c in competitors if c.get("homeAway") == "away"), competitors[1])
+                        final_score = f"{home_c.get('score', '0')}-{away_c.get('score', '0')}"
+                        h_name = (home_c.get("team") or {}).get("shortDisplayName", "")
+                        a_name = (away_c.get("team") or {}).get("shortDisplayName", "")
+                        scores[f"{_norm_team(h_name)}|{_norm_team(a_name)}"] = final_score
+                    else:
+                        continue
+
+                    ev_id = f"espn_{code.replace('.', '_')}_{ev.get('id', '')}"
+                    scores[ev_id] = final_score
+    return scores
 
 
 def settle_single_match(match_id: str, final_score: str) -> dict[str, Any]:
@@ -99,29 +110,35 @@ def settle_single_match(match_id: str, final_score: str) -> dict[str, Any]:
 
 
 def auto_settle_past_matches(mode: str | None = None) -> dict[str, Any]:
-    """Chiude automaticamente le open_predictions con match_date < oggi se GEMINI_API_KEY è attiva."""
+    """Chiude automaticamente le open_predictions con match_date < oggi recuperando i risultati ufficiali da ESPN."""
     load_dotenv()
     resolved_mode = (mode or os.getenv("AI_SCOMMETTE_MODE", "auto")).lower()
-    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
-    gemini_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
 
     dataset = load_dataset(MATCHES_FILE)
     today_iso = date.today().isoformat()
     due = [p for p in dataset.open_predictions if p.match_date < today_iso]
     newly_settled: list[HistoryEntry] = []
 
-    if due and resolved_mode != "offline" and gemini_key:
-        payload = [
-            {"id": p.id, "match_date": p.match_date, "competition": p.competition, "match": p.match}
+    if due and resolved_mode != "offline":
+        dates_needed = {p.match_date for p in due}
+        leagues_needed = {
+            LEAGUE_CODE_BY_NAME[p.competition.lower()]
             for p in due
-        ]
+            if p.competition.lower() in LEAGUE_CODE_BY_NAME
+        }
+        if not leagues_needed:
+            leagues_needed = {code for code, _ in ESPN_LEAGUES[:12]}
+
         try:
-            scores_map = _fetch_scores_gemini_grounding(payload, gemini_key, gemini_model)
+            scores_map = _fetch_espn_scores_for_dates(dates_needed, leagues_needed)
             now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             settled_ids: set[str] = set()
             for pred in due:
-                raw_score = str(scores_map.get(pred.id, "")).strip()
-                if not raw_score or raw_score.upper() == "PENDING":
+                raw_score = scores_map.get(pred.id)
+                if not raw_score and " vs " in pred.match:
+                    h_str, a_str = pred.match.split(" vs ", 1)
+                    raw_score = scores_map.get(f"{_norm_team(h_str)}|{_norm_team(a_str)}")
+                if not raw_score:
                     continue
                 try:
                     status = evaluate_outcome(pred.market, pred.ai_pick, raw_score)
@@ -155,7 +172,7 @@ def auto_settle_past_matches(mode: str | None = None) -> dict[str, Any]:
                 dataset.history = newly_settled
                 dataset.history_date = max(e.match_date for e in newly_settled)
         except Exception as exc:
-            print(f"[settle_results] Avviso auto-settlement Gemini fallito: {exc}")
+            print(f"[settle_results] Avviso auto-settlement ESPN fallito: {exc}")
 
     saved = save_dataset(dataset, MATCHES_FILE)
     return {
