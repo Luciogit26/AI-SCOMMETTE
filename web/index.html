@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI SCOMMETTE — Osservatorio Statistico Giornaliero</title>
+  <meta name="description" content="Portale di sola consultazione statistica giornaliera sul calcio. Previsioni di domani e storico verificato di ieri." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="disclaimer-bar" role="note">
+        <span class="disclaimer-dot" aria-hidden="true"></span>
+        <span>Simulazione algoritmica a scopo statistico - Nessun invito al gioco d'azzardo</span>
+      </div>
+
+      <div class="header-main">
+        <div class="brand-block">
+          <div class="brand-eyebrow">OSSERVATORIO QUANTITATIVO GIORNALIERO • CALCIO</div>
+          <h1 class="brand-title">AI <span>SCOMMETTE</span></h1>
+        </div>
+
+        <div class="meta-block">
+          <div class="meta-pill">
+            <span class="meta-label">Previsioni Domani</span>
+            <strong id="meta-target-date">—</strong>
+          </div>
+          <div class="meta-pill">
+            <span class="meta-label">Ultimo Aggiornamento</span>
+            <strong id="updated-at">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <section class="kpi-strip" aria-label="Statistiche globali cumulative">
+        <article class="kpi-card">
+          <span class="kpi-label">Verificati (Tot.)</span>
+          <strong class="kpi-value" id="stat-total">—</strong>
+          <span class="kpi-sub" id="stat-breakdown">—</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Win Rate</span>
+          <strong class="kpi-value kpi-accent" id="stat-winrate">—</strong>
+          <span class="kpi-sub">Storico globale</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">ROI Simulato</span>
+          <strong class="kpi-value" id="stat-roi">—</strong>
+          <span class="kpi-sub">Stake fisso 1u</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Bilancio</span>
+          <strong class="kpi-value" id="stat-units">—</strong>
+          <span class="kpi-sub">Unità nette</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Streak</span>
+          <strong class="kpi-value" id="stat-streak">—</strong>
+          <span class="kpi-sub">Serie recente</span>
+        </article>
+      </section>
+    </header>
+
+    <nav class="tabs-bar" role="tablist" aria-label="Sezioni del portale">
+      <button
+        type="button"
+        class="tab-btn is-active"
+        id="tab-btn-tomorrow"
+        role="tab"
+        aria-selected="true"
+        aria-controls="panel-tomorrow"
+      >
+        <span class="tab-title">Previsioni di Domani</span>
+        <span class="tab-badge" id="tab-tomorrow-badge">—</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        id="tab-btn-yesterday"
+        role="tab"
+        aria-selected="false"
+        aria-controls="panel-yesterday"
+      >
+        <span class="tab-title">Storico Verificato di Ieri</span>
+        <span class="tab-badge tab-badge-muted" id="tab-yesterday-badge">—</span>
+      </button>
+    </nav>
+
+    <main>
+      <!-- SCHEDA 1: PREVISIONI DI DOMANI (solo parte sinistra in griglia compatta) -->
+      <section
+        class="tab-panel is-active"
+        id="panel-tomorrow"
+        role="tabpanel"
+        aria-labelledby="tab-btn-tomorrow"
+      >
+        <div class="panel-summary-bar">
+          <div>
+            <h2>Previsioni Aperte — <span id="tomorrow-date-label">—</span></h2>
+            <span class="board-col-sub">Selezione algoritmica giornaliera (solo pronostici pre-match)</span>
+          </div>
+          <span class="summary-chip" id="tomorrow-count-chip">0 partite</span>
+        </div>
+
+        <div class="grid-board-header">
+          <div class="board-col-title">
+            <h3>Previsione AI (Domani)</h3>
+            <span class="board-col-sub">Pick, quota, confidenza e razionale</span>
+          </div>
+          <div class="board-col-title board-col-waiting">
+            <h3>Verifica di Domani</h3>
+            <span class="board-col-sub">Spazio riservato agli esiti ufficiali a fine gara</span>
+          </div>
+        </div>
+
+        <div class="tomorrow-layout">
+          <div class="tomorrow-left-col" id="tomorrow-grid">
+            <div class="empty-state">Caricamento previsioni di domani…</div>
+          </div>
+          <div class="tomorrow-right-space" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <!-- SCHEDA 2: STORICO VERIFICATO DI IERI (griglia 1:1 allineata) -->
+      <section
+        class="tab-panel"
+        id="panel-yesterday"
+        role="tabpanel"
+        aria-labelledby="tab-btn-yesterday"
+        hidden
+      >
+        <div class="panel-summary-bar">
+          <div>
+            <h2>Registro Verificato — <span id="yesterday-date-label">—</span></h2>
+            <span class="board-col-sub">Confronto 1:1 tra previsione AI ed esito finale dello stesso evento</span>
+          </div>
+          <span class="summary-chip" id="yesterday-summary-chip">—</span>
+        </div>
+
+        <div class="grid-board-header">
+          <div class="board-col-title">
+            <h3>Previsione AI (Ieri)</h3>
+            <span class="board-col-sub">Pick, quota, confidenza e razionale</span>
+          </div>
+          <div class="board-col-title">
+            <h3>Esito Verificato (Stesso Evento)</h3>
+            <span class="board-col-sub">Punteggio finale, stato e bilancio 1u</span>
+          </div>
+        </div>
+
+        <div class="paired-grid" id="yesterday-grid">
+          <div class="empty-state">Caricamento storico di ieri…</div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        <strong>AI SCOMMETTE</strong> — Portale statico informativo in sola consultazione. Quote di riferimento a scopo
+        statistico, stake simulato 1u flat, nessun tracciamento utente.
+      </p>
+    </footer>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

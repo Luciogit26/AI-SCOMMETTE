@@ -1,0 +1,7 @@
+.env
+__pycache__/
+*.pyc
+data/schedule_cache.json
+data/*.tmp
+SCOMMETTE AI.txt
+ESEMPIO JSON.json

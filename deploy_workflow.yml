@@ -1,0 +1,70 @@
+name: AI SCOMMETTE — Daily Pipeline & GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  schedule:
+    # Ogni giorno alle 07:30 UTC (08:30 CET / 09:30 CEST)
+    - cron: "30 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run daily pipeline (live se GEMINI_API_KEY presente, altrimenti fallback)
+        env:
+          AI_SCOMMETTE_MODE: auto
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+        run: |
+          python scripts/fetch_matches.py --min-matches 15
+          python scripts/predict_ai.py
+          python scripts/settle_results.py
+          python scripts/build_site.py
+
+      - name: Commit updated daily dataset (solo su schedule o lancio manuale)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          git config user.name "ai-scommette-bot"
+          git config user.email "ai-scommette-bot@users.noreply.github.com"
+          git add data/matches.json data/history_archive.json web/data/matches.json
+          git diff --staged --quiet || git commit -m "chore(daily): aggiornamento pronostici $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload web/ artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "web"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

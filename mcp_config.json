@@ -1,0 +1,37 @@
+{
+  "mcpServers": {
+    "mcp-filesystem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "C:\\Users\\gconti2\\.gemini\\antigravity\\scratch\\SCOMMETTE AI\\data"
+      ]
+    },
+    "mcp-fetch": {
+      "command": "python",
+      "args": [
+        "-m",
+        "mcp_server_fetch"
+      ]
+    },
+    "mcp-git": {
+      "command": "python",
+      "args": [
+        "-m",
+        "mcp_server_git",
+        "--repository",
+        "C:\\Users\\gconti2\\.gemini\\antigravity\\scratch\\SCOMMETTE AI"
+      ]
+    },
+    "mcp-soccer-predictor": {
+      "command": "python",
+      "args": [
+        "C:\\Users\\gconti2\\.gemini\\antigravity\\scratch\\SCOMMETTE AI\\scripts\\mcp_predictor_server.py"
+      ],
+      "env": {
+        "AI_SCOMMETTE_MODE": "auto"
+      }
+    }
+  }
+}

@@ -1,0 +1,649 @@
+/* AI SCOMMETTE — Editorial Sport Dashboard (Due Schede: Previsioni Domani + Storico Ieri 1:1) */
+
+:root {
+  --bg: #0b0f17;
+  --bg-elevated: #111827;
+  --surface: #141c2c;
+  --surface-alt: #182235;
+  --border: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.25);
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+
+  --win: #22c55e;
+  --win-bg: rgba(34, 197, 94, 0.14);
+  --loss: #ef4444;
+  --loss-bg: rgba(239, 68, 68, 0.14);
+  --void: #eab308;
+  --void-bg: rgba(234, 179, 8, 0.14);
+
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --radius-sm: 6px;
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 10% 0%, rgba(56, 189, 248, 0.08), transparent 34%),
+    radial-gradient(circle at 90% 2%, rgba(34, 197, 94, 0.06), transparent 30%);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page-shell {
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 16px 20px 36px;
+}
+
+/* Header & Disclaimer */
+.site-header {
+  margin-bottom: 16px;
+}
+
+.disclaimer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  background: rgba(234, 179, 8, 0.08);
+  border: 1px solid rgba(234, 179, 8, 0.24);
+  color: #fde68a;
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.disclaimer-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #facc15;
+  flex-shrink: 0;
+}
+
+.header-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.brand-eyebrow {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  color: var(--accent);
+}
+
+.brand-title {
+  margin: 2px 0 0;
+  font-size: clamp(1.5rem, 2.5vw, 2.05rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.brand-title span { color: var(--accent); }
+
+.meta-block {
+  display: flex;
+  gap: 10px;
+}
+
+.meta-pill {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 7px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.meta-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.meta-pill strong {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+/* KPI Strip */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.kpi-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 11px 14px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.kpi-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+  width: 100%;
+}
+
+.kpi-value {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.kpi-accent { color: var(--accent); }
+.kpi-positive { color: var(--win); }
+.kpi-negative { color: var(--loss); }
+
+.kpi-sub {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+/* Two-Tab Bar */
+.tabs-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.tab-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  padding: 11px 16px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.tab-btn:hover {
+  background: rgba(148, 163, 184, 0.07);
+  color: var(--text-primary);
+}
+
+.tab-btn.is-active {
+  background: var(--surface-alt);
+  border-color: rgba(56, 189, 248, 0.35);
+  color: var(--text-primary);
+}
+
+.tab-title {
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.tab-badge {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tab-badge-muted {
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-secondary);
+}
+
+.tab-btn.is-active .tab-badge-muted {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Panel Summary Bar */
+.panel-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.panel-summary-bar h2 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.summary-chip {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+}
+
+/* SCHEDA 1: Previsioni Domani incolonnate solo a sinistra (stessa geometria 1.35fr / 1fr dello storico) */
+.tomorrow-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.tomorrow-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tomorrow-right-space {
+  min-height: 100%;
+  border-radius: var(--radius-md);
+  border: 1px dashed rgba(148, 163, 184, 0.12);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(148, 163, 184, 0.015),
+    rgba(148, 163, 184, 0.015) 10px,
+    transparent 10px,
+    transparent 20px
+  );
+}
+
+.board-col-waiting h3 {
+  color: var(--text-muted);
+}
+
+/* SCHEDA 2: Griglia 1:1 Allineata Storico Ieri */
+.grid-board-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 14px;
+  margin-bottom: 8px;
+  background: rgba(17, 24, 39, 0.7);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.board-col-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.board-col-title h3 {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-primary);
+}
+
+.board-col-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.paired-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.paired-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.cell-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 7px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.cell-card:hover,
+.paired-row:hover .cell-card {
+  background: var(--surface-alt);
+  border-color: var(--border-strong);
+}
+
+.cell-right.state-win { border-left: 3px solid var(--win); }
+.cell-right.state-loss { border-left: 3px solid var(--loss); }
+.cell-right.state-void { border-left: 3px solid var(--void); }
+
+/* Shared Compact Card Internals */
+.row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.row-top-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.row-idx {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  min-width: 20px;
+}
+
+.comp-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.comp-ucl { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
+.comp-uel { background: rgba(249, 115, 22, 0.18); color: #fdba74; }
+.comp-uecl { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+.comp-seriea { background: rgba(14, 165, 233, 0.18); color: #7dd3fc; }
+.comp-serieb { background: rgba(56, 189, 248, 0.16); color: #bae6fd; }
+.comp-epl { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; }
+.comp-champ { background: rgba(192, 132, 252, 0.16); color: #e9d5ff; }
+.comp-laliga { background: rgba(244, 63, 94, 0.18); color: #fda4af; }
+.comp-bundes { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+.comp-ligue1 { background: rgba(20, 184, 166, 0.18); color: #5eead4; }
+.comp-eredivisie { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+.comp-portugal { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+.comp-turk { background: rgba(239, 68, 68, 0.16); color: #fecaca; }
+.comp-belg { background: rgba(234, 179, 8, 0.18); color: #fde047; }
+
+.kickoff-time {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.left-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) auto auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.match-name {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(11, 15, 23, 0.65);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pill-market {
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+.pill-pick { color: var(--accent); font-weight: 700; }
+.pill-odds { color: var(--text-primary); }
+.pill-edge-pos { color: var(--win); }
+.pill-edge-neg { color: var(--loss); }
+
+.left-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rationale-compact {
+  margin: 0;
+  font-size: 0.77rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conf-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.conf-bar {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  overflow: hidden;
+}
+
+.conf-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+}
+
+/* Right Cell (Yesterday Verified Outcome) */
+.right-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.score-pill {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.status-badge {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.status-win { background: var(--win-bg); color: var(--win); }
+.status-loss { background: var(--loss-bg); color: var(--loss); }
+.status-void { background: var(--void-bg); color: var(--void); }
+
+.profit-val {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  min-width: 58px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.profit-pos { color: var(--win); }
+.profit-neg { color: var(--loss); }
+.profit-zero { color: var(--text-secondary); }
+
+.right-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.right-bottom strong {
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.empty-state {
+  grid-column: 1 / -1;
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+/* Footer */
+.site-footer {
+  margin-top: 26px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+/* Responsive */
+@media (max-width: 1120px) {
+  .tomorrow-layout {
+    grid-template-columns: 1fr;
+  }
+  .tomorrow-right-space {
+    display: none;
+  }
+  .grid-board-header {
+    display: none;
+  }
+  .paired-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 8px;
+    background: rgba(17, 24, 39, 0.55);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+  .kpi-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .page-shell {
+    padding: 12px 12px 28px;
+  }
+  .tabs-bar {
+    grid-template-columns: 1fr;
+  }
+  .kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .left-main,
+  .right-main {
+    grid-template-columns: 1fr auto;
+    row-gap: 6px;
+  }
+  .rationale-compact {
+    white-space: normal;
+  }
+}
