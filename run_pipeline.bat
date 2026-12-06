@@ -3,29 +3,28 @@ setlocal
 cd /d "%~dp0"
 
 echo ========================================================
-echo   AI SCOMMETTE - Pipeline Locale (Offline/Auto)
+echo   AI SCOMMETTE - Pipeline Giornaliera (D-1 / D+1)
 echo ========================================================
 
-echo [1/4] Acquisizione palinsesto...
-python scripts\fetch_matches.py
-if errorlevel 1 goto :error
-
-echo [2/4] Generazione e validazione pronostici AI...
-python scripts\predict_ai.py
-if errorlevel 1 goto :error
-
-echo [3/4] Verifica storico e ricalcolo statistiche...
+echo [1/4] Chiusura risultati di ieri (D-1) e ricalcolo metriche...
 python scripts\settle_results.py
 if errorlevel 1 goto :error
 
-echo [4/4] Esportazione file statici per web/...
+echo [2/4] Acquisizione palinsesto di domani (D+1, min 15 gare)...
+python scripts\fetch_matches.py --min-matches 15
+if errorlevel 1 goto :error
+
+echo [3/4] Generazione pronostici AI in batch...
+python scripts\predict_ai.py
+if errorlevel 1 goto :error
+
+echo [4/4] Esportazione file statici (web/ e docs/)...
 python scripts\build_site.py
 if errorlevel 1 goto :error
 
 echo.
-echo Pipeline completata con successo!
-echo Per anteprima locale: python -m http.server 8080 --directory web
-echo Poi apri http://localhost:8080 nel browser.
+echo Pipeline giornaliera completata con successo!
+echo Per anteprima locale esegui: preview_web.bat
 exit /b 0
 
 :error
