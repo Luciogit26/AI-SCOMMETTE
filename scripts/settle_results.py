@@ -103,7 +103,7 @@ def auto_settle_past_matches(mode: str | None = None) -> dict[str, Any]:
     load_dotenv()
     resolved_mode = (mode or os.getenv("AI_SCOMMETTE_MODE", "auto")).lower()
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
-    gemini_model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    gemini_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
 
     dataset = load_dataset(MATCHES_FILE)
     today_iso = date.today().isoformat()

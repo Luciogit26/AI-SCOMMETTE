@@ -119,7 +119,7 @@ def fetch_schedule(target_date: str | None = None, mode: str | None = None, min_
 
     fd_key = os.getenv("FOOTBALL_DATA_API_KEY", "").strip()
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
-    gemini_model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    gemini_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
 
     fixtures: list[dict[str, Any]] = []
     source = "offline-fallback"

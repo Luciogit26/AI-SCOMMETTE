@@ -63,7 +63,7 @@ def evaluate_match(match_data: dict[str, Any]) -> dict[str, Any]:
     load_dotenv()
     mode = os.getenv("AI_SCOMMETTE_MODE", "auto").lower()
     gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
-    gemini_model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    gemini_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
 
     if mode != "offline" and gemini_key:
         try:
