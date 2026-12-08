@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 import httpx
@@ -31,8 +31,17 @@ def _norm_team(name: str) -> str:
 def _fetch_espn_scores_for_dates(dates_iso: set[str], league_codes: set[str]) -> dict[str, str]:
     """Recupera punteggi finali ufficiali da ESPN indicizzati sia per espn_id sia per coppia squadre normalizzata."""
     scores: dict[str, str] = {}
+    # Interroga anche il giorno adiacente (+1) per evitare mancate corrispondenze dovute al fuso EST/UTC di ESPN
+    expanded_dates: set[str] = set()
+    for d in dates_iso:
+        expanded_dates.add(d)
+        try:
+            expanded_dates.add((date.fromisoformat(d) + timedelta(days=1)).isoformat())
+        except ValueError:
+            pass
+
     with httpx.Client(timeout=12.0) as client:
-        for day_iso in dates_iso:
+        for day_iso in sorted(expanded_dates):
             yyyymmdd = day_iso.replace("-", "")
             for code in league_codes:
                 url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{code}/scoreboard?dates={yyyymmdd}"
@@ -45,10 +54,14 @@ def _fetch_espn_scores_for_dates(dates_iso: set[str], league_codes: set[str]) ->
                     continue
 
                 for ev in events:
-                    status_name = ((ev.get("status") or {}).get("type") or {}).get("name", "")
+                    if not isinstance(ev, dict):
+                        continue
+                    st_type = (ev.get("status") or {}).get("type") or {}
+                    status_name = st_type.get("name", "")
+                    is_completed = bool(st_type.get("completed", False))
                     if status_name in {"STATUS_POSTPONED", "STATUS_CANCELED"}:
                         final_score = "VOID"
-                    elif status_name in {"STATUS_FULL_TIME", "STATUS_FINAL", "STATUS_FINAL_AET", "STATUS_FINAL_PEN"}:
+                    elif is_completed or status_name in {"STATUS_FULL_TIME", "STATUS_FINAL", "STATUS_FINAL_AET", "STATUS_FINAL_PEN"}:
                         comp = (ev.get("competitions") or [{}])[0]
                         competitors = comp.get("competitors") or []
                         if len(competitors) < 2:

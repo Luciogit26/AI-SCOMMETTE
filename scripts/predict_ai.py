@@ -171,18 +171,32 @@ def run_predictions(mode: str | None = None) -> dict[str, Any]:
     merged_list = [{**existing_by_id.get(fx["id"], {}), **fx} for fx in fixtures]
     use_gemini = resolved_mode != "offline" and bool(gemini_key) and source != "offline-fallback"
 
-    eval_results: list[dict[str, Any]]
-    if use_gemini and merged_list:
-        try:
-            eval_results = evaluate_batch_gemini(merged_list, gemini_key, gemini_model)
-            if len(eval_results) != len(merged_list):
-                raise ValueError("Lunghezza batch Gemini diversa dal numero di partite.")
-        except Exception as exc:
-            print(f"[predict_ai] Fallback locale sul batch ({exc})")
-            eval_results = [evaluate_match_local(m) for m in merged_list]
-            use_gemini = False
-    else:
-        eval_results = [evaluate_match_local(m) for m in merged_list]
+    # Blocca i pronostici già pubblicati (immutabilità pre-match): chiama Gemini solo per le nuove partite
+    eval_results: list[dict[str, Any] | None] = [None] * len(merged_list)
+    new_indices: list[int] = []
+    for idx, m in enumerate(merged_list):
+        if m["id"] in existing_by_id and m.get("ai_pick") and m.get("short_rationale"):
+            eval_results[idx] = evaluate_match_local(m)
+        else:
+            new_indices.append(idx)
+
+    if new_indices:
+        new_items = [merged_list[i] for i in new_indices]
+        if use_gemini:
+            try:
+                batch_out = evaluate_batch_gemini(new_items, gemini_key, gemini_model)
+                if len(batch_out) != len(new_items):
+                    raise ValueError("Lunghezza batch Gemini diversa dal numero di partite nuove.")
+                for i, ev in zip(new_indices, batch_out):
+                    eval_results[i] = ev
+            except Exception as exc:
+                print(f"[predict_ai] Fallback locale sul batch ({exc})")
+                for i in new_indices:
+                    eval_results[i] = evaluate_match_local(merged_list[i])
+                use_gemini = False
+        else:
+            for i in new_indices:
+                eval_results[i] = evaluate_match_local(merged_list[i])
 
     updated_predictions: list[OpenPrediction] = []
     for merged, ev in zip(merged_list, eval_results):
