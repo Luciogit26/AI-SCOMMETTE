@@ -168,7 +168,18 @@ def run_predictions(mode: str | None = None) -> dict[str, Any]:
         fixtures = [p.model_dump() for p in dataset.open_predictions]
         source = dataset.data_source
 
-    merged_list = [{**existing_by_id.get(fx["id"], {}), **fx} for fx in fixtures]
+    fixture_ids = {fx["id"] for fx in fixtures}
+    # Preserva tutti i pronostici già pubblicati non ancora chiusi (anche se già iniziati/terminati oggi)
+    # così settle_results.py potrà chiuderli regolarmente il giorno successivo senza perdite.
+    preserved_existing = [
+        p.model_dump() for p in dataset.open_predictions if p.id not in fixture_ids
+    ]
+    existing_in_fixtures = [{**fx, **existing_by_id[fx["id"]]} for fx in fixtures if fx["id"] in existing_by_id]
+    new_from_fixtures = [fx for fx in fixtures if fx["id"] not in existing_by_id]
+    locked = preserved_existing + existing_in_fixtures
+    slots_left = max(0, len(fixtures) - len(locked))
+    merged_list = locked + new_from_fixtures[:slots_left]
+    merged_list.sort(key=lambda m: str(m.get("kickoff", "")))
     use_gemini = resolved_mode != "offline" and bool(gemini_key) and source != "offline-fallback"
 
     # Blocca i pronostici già pubblicati (immutabilità pre-match): chiama Gemini solo per le nuove partite

@@ -19,6 +19,7 @@ from models import (
     load_dataset,
     load_dotenv,
     save_dataset,
+    sync_archive,
 )
 
 LEAGUE_CODE_BY_NAME = {name.lower(): code for code, name in ESPN_LEAGUES}
@@ -182,8 +183,18 @@ def auto_settle_past_matches(mode: str | None = None) -> dict[str, Any]:
 
             if newly_settled:
                 dataset.open_predictions = [p for p in dataset.open_predictions if p.id not in settled_ids]
-                dataset.history = newly_settled
-                dataset.history_date = max(e.match_date for e in newly_settled)
+                latest_settled_date = max(e.match_date for e in newly_settled)
+                if dataset.history and dataset.history_date == latest_settled_date:
+                    merged_by_id = {e.id: e for e in dataset.history}
+                    for entry in newly_settled:
+                        if entry.match_date == latest_settled_date:
+                            merged_by_id[entry.id] = entry
+                    dataset.history = list(merged_by_id.values())
+                else:
+                    if any(e.match_date < latest_settled_date for e in newly_settled):
+                        sync_archive(newly_settled)
+                    dataset.history = [e for e in newly_settled if e.match_date == latest_settled_date]
+                    dataset.history_date = latest_settled_date
         except Exception as exc:
             print(f"[settle_results] Avviso auto-settlement ESPN fallito: {exc}")
 

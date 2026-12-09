@@ -156,8 +156,15 @@ def _fetch_from_espn(window: str, window_dates: list[str], min_matches: int) -> 
                 for ev in events:
                     if not isinstance(ev, dict):
                         continue
-                    status_name = ((ev.get("status") or {}).get("type") or {}).get("name", "")
-                    if status_name in {"STATUS_FULL_TIME", "STATUS_FINAL", "STATUS_POSTPONED", "STATUS_CANCELED"}:
+                    st_type = (ev.get("status") or {}).get("type") or {}
+                    status_name = st_type.get("name", "")
+                    status_state = st_type.get("state", "")
+                    if status_state in {"in", "post"} or status_name in {
+                        "STATUS_FULL_TIME",
+                        "STATUS_FINAL",
+                        "STATUS_POSTPONED",
+                        "STATUS_CANCELED",
+                    }:
                         continue
                     comp = (ev.get("competitions") or [{}])[0]
                     competitors = comp.get("competitors") or []
