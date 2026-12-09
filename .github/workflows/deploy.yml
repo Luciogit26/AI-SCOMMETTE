@@ -2,8 +2,14 @@ name: AI SCOMMETTE — Automazione Giornaliera (08:30 CET)
 
 on:
   schedule:
-    - cron: "30 7 * * *"
+    # Minuti fuori picco (:17 e :43) + slot di backup: evita i drop dello scheduler GitHub Actions alle :00/:30
+    - cron: "17 7 * * *"
+    - cron: "43 9 * * *"
   workflow_dispatch:
+
+concurrency:
+  group: ai-scommette-daily-update
+  cancel-in-progress: false
 
 permissions:
   contents: write
